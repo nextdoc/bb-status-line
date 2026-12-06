@@ -151,9 +151,10 @@
   (try
     (let [data (json/parse-string (slurp *in* :encoding "UTF-8") true)
           model-name (extract-model-name data)
+          ;; Since Claude Code 2.1.336 used_percentage is relative to the auto-compact window, not context_window_size.
           ctx-pct (get-in data [:context_window :used_percentage])
           ctx-size (get-in data [:context_window :context_window_size] 200000)
-          ctx-tokens (when ctx-pct (long (* (/ (double ctx-pct) 100.0) ctx-size)))
+          ctx-tokens (some-> (get-in data [:context_window :total_input_tokens]) long)
           rate-pct (get-in data [:rate_limits :five_hour :used_percentage])
           rate-reset (format-reset-time (get-in data [:rate_limits :five_hour :resets_at]))
           color? (supports-color?)
